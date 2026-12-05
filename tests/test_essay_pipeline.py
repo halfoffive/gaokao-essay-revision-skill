@@ -187,6 +187,17 @@ class PipelineTest(unittest.TestCase):
         self.assertIn("当前轮次：2", task)
         self.assertIn("03-分论点段", task)
 
+    def test_score_round_mismatch(self) -> None:
+        run = self.init_run()
+        self.write_materials(run)
+        self.write_blocks(run)
+        self.assertEqual(self.draft(run).returncode, 0)
+        payload = self.score_payload(run)
+        payload["round"] = 2
+        self.write_score(run, payload)
+        result = run_cmd(["check", "--stage", "score", str(run)], self.parent)
+        self.assertEqual(result.returncode, 4, result.stderr + result.stdout)
+
     def test_scope_conflict_stops(self) -> None:
         run = self.init_run()
         self.write_materials(run)
