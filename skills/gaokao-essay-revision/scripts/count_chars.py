@@ -34,6 +34,24 @@ def extract_section(text: str, heading: str) -> str:
     return "\n".join(out)
 
 
+def strip_markdown(text: str) -> str:
+    """去掉 Markdown 语法，只留下正文，供字数统计复用。"""
+    # 去掉 Markdown 语法，避免把标题、引用、加粗等格式符号算进正文
+    text = re.sub(r"^\s*>.*$", "", text, flags=re.MULTILINE)
+    text = re.sub(r"^\s*#.*$", "", text, flags=re.MULTILINE)
+    text = re.sub(r"^\s*(?:---+|\*\*\*)\s*$", "", text, flags=re.MULTILINE)
+    text = re.sub(r"\*\*(.*?)\*\*", r"\1", text)
+    text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", text)
+    text = re.sub(r"\[[^\]]*\]\([^)]*\)", "", text)
+    text = re.sub(r"^\s*(?:[\x60]{3}|~~~).*$", "", text, flags=re.MULTILINE)
+    return text
+
+
+def count_text(text: str) -> int:
+    """统计高考口径字数（非空白字符）。"""
+    return len(re.sub(r"\s+", "", strip_markdown(text)))
+
+
 def main() -> None:
     # Windows 控制台默认 GBK，强制用 UTF-8 输出，避免中文与符号乱码
     try:
@@ -56,15 +74,7 @@ def main() -> None:
     text = path.read_text(encoding="utf-8")
     if args.section:
         text = extract_section(text, args.section)
-    # 去掉 Markdown 语法，避免把标题、引用、加粗等格式符号算进正文
-    text = re.sub(r"^\s*>.*$", "", text, flags=re.MULTILINE)
-    text = re.sub(r"^\s*#.*$", "", text, flags=re.MULTILINE)
-    text = re.sub(r"^\s*(?:---+|\*\*\*)\s*$", "", text, flags=re.MULTILINE)
-    text = re.sub(r"\*\*(.*?)\*\*", r"\1", text)
-    text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", text)
-    text = re.sub(r"\[[^\]]*\]\([^)]*\)", "", text)
-    text = re.sub(r'^\s*(?:```|~~~).*$', '', text, flags=re.MULTILINE)
-    body = re.sub(r"\s+", "", text)
+    body = re.sub(r"\s+", "", strip_markdown(text))
 
     total = len(body)
     cjk = len(re.findall(r"[\u4e00-\u9fff]", body))
